@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
+
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Settings, X, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -66,13 +68,12 @@ function Segmented<T extends string>({
 
 export function SettingsButton() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const { prefs, setPref, reset } = usePrefs();
 
   // O painel é `position: fixed`; renderizado no body via portal para escapar
   // do containing block criado pelo `backdrop-blur` do header (senão ancora no
   // header em vez da viewport e "vaza" pela lateral).
-  useEffect(() => setMounted(true), []);
 
   const moveMode = (i: number, dir: -1 | 1) => {
     const next = [...prefs.modeOrder];

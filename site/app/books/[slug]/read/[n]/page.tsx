@@ -26,6 +26,7 @@ export default async function ReadChapterPage({
 
   return (
     <BookReader
+      key={`${book.id}-${number}-${sp.rsvp ?? ""}`}
       slug={book.slug}
       bookId={book.id}
       bookTitle={book.title}

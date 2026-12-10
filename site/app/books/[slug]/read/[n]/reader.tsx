@@ -48,7 +48,7 @@ export function BookReader({
   initialWordIndex,
   initialHighlights,
 }: Props) {
-  const [rsvpOpen, setRsvpOpen] = useState(false);
+  const [rsvpOpen, setRsvpOpen] = useState(autoRsvp);
   const [rsvpStart, setRsvpStart] = useState(initialWordIndex);
   const [wordIndex, setWordIndex] = useState(initialWordIndex);
   const [highlights, setHighlights] = useState<Highlight[]>(initialHighlights);
@@ -56,13 +56,6 @@ export function BookReader({
   const [pendingColor, setPendingColor] = useState("brand");
   const [pendingNote, setPendingNote] = useState("");
   const articleRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (autoRsvp) {
-      setRsvpStart(initialWordIndex);
-      setRsvpOpen(true);
-    }
-  }, [autoRsvp, initialWordIndex]);
 
   useEffect(() => {
     saveReadingProgress({ bookId, chapterNumber: chapter.number, wordIndex: initialWordIndex }).catch(
@@ -78,12 +71,14 @@ export function BookReader({
       .map((p) => p.trim())
       .filter(Boolean);
     let offset = 0;
-    return split.map((par) => {
+    const paragraphs = [];
+    for (const par of split) {
       const words = par.split(/\s+/).filter(Boolean);
       const start = offset;
       offset += words.length;
-      return { words, start };
-    });
+      paragraphs.push({ words, start });
+    }
+    return paragraphs;
   }, [chapter.text]);
 
   const hlByWord = useMemo(() => {

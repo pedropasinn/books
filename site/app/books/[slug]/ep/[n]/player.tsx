@@ -12,7 +12,6 @@ import {
   Zap,
   ChevronLeft,
   List,
-  X,
   Repeat,
   ArrowRight,
 } from "lucide-react";
@@ -70,7 +69,6 @@ export function EpisodePlayer({
   scriptText,
   initialPositionSec,
   initialCompleted,
-  prevN,
   nextN,
 }: Props) {
   const router = useRouter();

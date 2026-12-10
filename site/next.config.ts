@@ -1,12 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  outputFileTracingIncludes: {
-    "/content/**": ["./content/**/*"],
-    // snapshot read-only do SQLite no bundle (rotas que leem o banco em runtime)
-    "/books/**": ["./local.db"],
-    "/me": ["./local.db"],
-  },
+  output: "standalone",
+  // A mídia vai para Workers Static Assets, separada do JavaScript do servidor.
+  outputFileTracingExcludes: { "/*": ["./content/**/*"] },
+  images: { unoptimized: true, localPatterns: [] },
 };
 
 export default nextConfig;

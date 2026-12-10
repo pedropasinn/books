@@ -135,15 +135,17 @@ export function RsvpReader({
   const pivot = word.slice(p, p + 1);
   const after = word.slice(p + 1);
 
-  // Reposiciona ao (re)abrir
-  useEffect(() => {
+  // Reinicia o leitor ao abrir ou mudar o trecho de partida.
+  const [session, setSession] = useState({ open, startIndex, total });
+  if (session.open !== open || session.startIndex !== startIndex || session.total !== total) {
+    setSession({ open, startIndex, total });
     if (open) {
       setIdx(clamp(startIndex));
       setPlaying(false);
       setChrome(true);
       setPanel(null);
     }
-  }, [open, startIndex, clamp]);
+  }
 
   // Mede o centro real da letra-foco e desloca a linha para ancorá-lo no
   // reticle. useLayoutEffect → recalcula antes do paint (sem flash).

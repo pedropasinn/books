@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { listAllProgress } from "@/lib/queries";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Play, CheckCircle2 } from "lucide-react";
 

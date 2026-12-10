@@ -11,8 +11,11 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createId } from "./id";
-import { db, books, readingChapters } from "../lib/db";
+import { getDb, books, readingChapters } from "../lib/db";
+import type { Presentation } from "../lib/db/schema";
 import { eq } from "drizzle-orm";
+
+const db = getDb();
 
 function decodeEntities(s: string): string {
   return s
@@ -35,7 +38,7 @@ function wordCount(s: string): number {
   return s.replace(/\s+/g, " ").trim().split(" ").filter(Boolean).length;
 }
 
-type Cap = Record<string, any>;
+type Cap = Presentation & { slug?: string; titulo?: string; ordem?: number; numero?: number };
 
 function chapterText(cap: Cap): string {
   const parts: string[] = [];

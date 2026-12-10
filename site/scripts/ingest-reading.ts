@@ -14,8 +14,10 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { createId } from "./id";
-import { db, books, readingChapters } from "../lib/db";
+import { getDb, books, readingChapters } from "../lib/db";
 import { eq } from "drizzle-orm";
+
+const db = getDb();
 
 const CONTENT_DIR = resolve(process.cwd(), process.env.CONTENT_DIR ?? "../content");
 

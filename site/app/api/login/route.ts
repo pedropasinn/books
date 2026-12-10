@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
 function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  if (!next?.startsWith("/") || next.startsWith("//") || /[\\\r\n]/.test(next)) return "/";
+  return next;
 }
 
 export async function POST(request: Request) {
@@ -10,14 +11,15 @@ export async function POST(request: Request) {
   const next = safeNext(String(form.get("next") ?? "/"));
 
   if (!process.env.SITE_PASSWORD || password !== process.env.SITE_PASSWORD) {
-    const url = new URL("/login", request.url);
-    url.searchParams.set("e", "1");
-    url.searchParams.set("next", next);
-    return NextResponse.redirect(url, { status: 303 });
+    const params = new URLSearchParams({ e: "1", next });
+    return new NextResponse(null, { status: 303, headers: { Location: `/login?${params}` } });
   }
 
-  const res = NextResponse.redirect(new URL(next, request.url), { status: 303 });
-  res.cookies.set("fr_session", process.env.SESSION_SECRET ?? "", {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) return new Response(null, { status: 503 });
+
+  const res = new NextResponse(null, { status: 303, headers: { Location: next } });
+  res.cookies.set("fr_session", secret, {
     httpOnly: true,
     secure: true,
     sameSite: "lax",

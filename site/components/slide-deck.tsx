@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ChevronLeft, ChevronRight, CheckCircle2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Presentation } from "@/lib/db/schema";
+import type { Presentation, Hero, Section, Diagram, Question } from "@/lib/db/schema";
 
 const ICON_COLOR: Record<string, string> = {
   gold: "bg-amber-400",
@@ -25,10 +25,10 @@ function imgUrl(u?: string): string | null {
 const html = (s: unknown) => ({ __html: String(s ?? "") });
 
 type Slide =
-  | { type: "hero"; data: Record<string, any> }
-  | { type: "section"; data: Record<string, any> }
-  | { type: "diagram"; data: Record<string, any> }
-  | { type: "quiz"; data: Record<string, any>; qi: number }
+  | { type: "hero"; data: Hero }
+  | { type: "section"; data: Section }
+  | { type: "diagram"; data: Diagram }
+  | { type: "quiz"; data: Question; qi: number }
   | { type: "result" };
 
 export function SlideDeck({
@@ -49,8 +49,8 @@ export function SlideDeck({
     if (presentation.hero) out.push({ type: "hero", data: presentation.hero });
     for (const s of presentation.secoes ?? []) out.push({ type: "section", data: s });
     if (presentation.diagrama) out.push({ type: "diagram", data: presentation.diagrama });
-    const questions = (presentation.quiz as any)?.questions ?? [];
-    questions.forEach((q: any, qi: number) => out.push({ type: "quiz", data: q, qi }));
+    const questions = presentation.quiz?.questions ?? [];
+    questions.forEach((q, qi) => out.push({ type: "quiz", data: q, qi }));
     if (questions.length) out.push({ type: "result" });
     return out;
   }, [presentation]);
@@ -74,7 +74,7 @@ export function SlideDeck({
   }, [go]);
 
   const slide = slides[i];
-  const questions = (presentation.quiz as any)?.questions ?? [];
+  const questions = presentation.quiz?.questions ?? [];
 
   return (
     <div className="flex min-h-[calc(100vh-7rem)] flex-col">
@@ -161,7 +161,7 @@ export function SlideDeck({
   );
 }
 
-function HeroSlide({ d }: { d: Record<string, any> }) {
+function HeroSlide({ d }: { d: Hero }) {
   const img = imgUrl(d.imagem_hero_sugerida?.url_wikimedia);
   return (
     <div className="space-y-5 text-center">
@@ -187,8 +187,8 @@ function HeroSlide({ d }: { d: Record<string, any> }) {
   );
 }
 
-function SectionSlide({ d }: { d: Record<string, any> }) {
-  const imgs: any[] = Array.isArray(d.imagens) ? d.imagens : [];
+function SectionSlide({ d }: { d: Section }) {
+  const imgs = Array.isArray(d.imagens) ? d.imagens : [];
   const first = imgUrl(imgs[0]?.url_wikimedia);
   return (
     <div className="space-y-5">
@@ -224,10 +224,10 @@ function SectionSlide({ d }: { d: Record<string, any> }) {
 
       {Array.isArray(d.key_points) && d.key_points.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2">
-          {d.key_points.map((kp: any, k: number) => (
+          {d.key_points.map((kp, k) => (
             <li key={k} className="flex gap-2.5 rounded-lg border border-border p-3 text-sm">
-              <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", ICON_COLOR[kp.icone] ?? "bg-brand")} />
-              <span dangerouslySetInnerHTML={html(kp.texto)} />
+              <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", ICON_COLOR[typeof kp === "string" ? "" : kp.icone ?? ""] ?? "bg-brand")} />
+              <span dangerouslySetInnerHTML={html(typeof kp === "string" ? kp : kp.texto)} />
             </li>
           ))}
         </ul>
@@ -236,7 +236,7 @@ function SectionSlide({ d }: { d: Record<string, any> }) {
   );
 }
 
-function DiagramSlide({ d }: { d: Record<string, any> }) {
+function DiagramSlide({ d }: { d: Diagram }) {
   return (
     <div className="space-y-3 text-center">
       {d.eyebrow && (
@@ -255,7 +255,7 @@ function QuizSlide({
   chosen,
   onChoose,
 }: {
-  d: Record<string, any>;
+  d: Question;
   chosen: number | undefined;
   onChoose: (alt: number) => void;
 }) {
@@ -303,7 +303,7 @@ function ResultSlide({
   questions,
   answers,
 }: {
-  questions: any[];
+  questions: Question[];
   answers: Record<number, number>;
 }) {
   const acertos = questions.filter((q, i) => answers[i] === q.correta_idx).length;

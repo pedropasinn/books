@@ -1,6 +1,6 @@
 "use server";
 
-import { db, readState, bookHighlights } from "@/lib/db";
+import { getDb, readState, bookHighlights } from "@/lib/db";
 import { and, eq } from "drizzle-orm";
 
 const USER_ID = process.env.NEXT_PUBLIC_USER_ID ?? "pedro";
@@ -11,7 +11,7 @@ export async function saveReadingProgress(input: {
   chapterNumber: number;
   wordIndex: number;
 }) {
-  const existing = await db
+  const existing = await getDb()
     .select()
     .from(readState)
     .where(and(eq(readState.userId, USER_ID), eq(readState.bookId, input.bookId)))
@@ -20,12 +20,12 @@ export async function saveReadingProgress(input: {
   const chapterNumber = Math.max(1, Math.floor(input.chapterNumber));
   const wordIndex = Math.max(0, Math.floor(input.wordIndex));
   if (existing.length) {
-    await db
+    await getDb()
       .update(readState)
       .set({ chapterNumber, wordIndex, lastReadAt: now })
       .where(and(eq(readState.userId, USER_ID), eq(readState.bookId, input.bookId)));
   } else {
-    await db
+    await getDb()
       .insert(readState)
       .values({ userId: USER_ID, bookId: input.bookId, chapterNumber, wordIndex, lastReadAt: now });
   }
@@ -42,7 +42,7 @@ export async function saveHighlight(input: {
   note?: string;
 }): Promise<string> {
   const id = crypto.randomUUID();
-  await db.insert(bookHighlights).values({
+  await getDb().insert(bookHighlights).values({
     id,
     userId: USER_ID,
     bookId: input.bookId,
@@ -57,7 +57,7 @@ export async function saveHighlight(input: {
 }
 
 export async function updateHighlight(id: string, patch: { note?: string; color?: string }) {
-  await db
+  await getDb()
     .update(bookHighlights)
     .set({
       ...(patch.note !== undefined ? { note: patch.note.trim() || null } : {}),
@@ -67,7 +67,7 @@ export async function updateHighlight(id: string, patch: { note?: string; color?
 }
 
 export async function deleteHighlight(id: string) {
-  await db
+  await getDb()
     .delete(bookHighlights)
     .where(and(eq(bookHighlights.userId, USER_ID), eq(bookHighlights.id, id)));
 }

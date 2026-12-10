@@ -1,5 +1,7 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 export type Theme = "dark" | "light" | "sepia";
@@ -77,7 +79,8 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  const hydrated = useHydrated();
+  if (hydrated && !loaded) {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) setPrefs({ ...DEFAULTS, ...JSON.parse(raw) });
@@ -85,7 +88,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       /* ignore */
     }
     setLoaded(true);
-  }, []);
+  }
 
   useEffect(() => {
     if (!loaded) return;

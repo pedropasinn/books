@@ -1,5 +1,5 @@
 import "server-only";
-import { db, books, episodes, progress, readState, readingChapters, bookHighlights } from "@/lib/db";
+import { getDb, books, episodes, progress, readState, readingChapters, bookHighlights } from "@/lib/db";
 import { eq, and, asc, desc, sql } from "drizzle-orm";
 
 export type Highlight = typeof bookHighlights.$inferSelect;
@@ -11,9 +11,9 @@ const USER_ID = process.env.NEXT_PUBLIC_USER_ID ?? "pedro";
  * ausente, Neon fora do ar, ou tabelas ainda não criadas), devolve um fallback
  * em vez de derrubar a página. Mantém o site no ar mesmo sem banco.
  */
-async function safeQuery<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+async function safeQuery<T>(fn: (db: ReturnType<typeof getDb>) => Promise<T>, fallback: T): Promise<T> {
   try {
-    return await fn();
+    return await fn(getDb());
   } catch (err) {
     console.error("[queries] DB indisponível, usando fallback:", err);
     return fallback;
@@ -21,7 +21,7 @@ async function safeQuery<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
 }
 
 export async function listBooks() {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
   const rows = await db.select().from(books).orderBy(asc(books.title));
   const counts = await db
     .select({
@@ -59,14 +59,14 @@ export async function listBooks() {
 }
 
 export async function getBookBySlug(slug: string) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
     const rows = await db.select().from(books).where(eq(books.slug, slug)).limit(1);
     return rows[0] ?? null;
   }, null);
 }
 
 export async function listEpisodesForBook(bookId: string) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
   const eps = await db
     .select()
     .from(episodes)
@@ -87,7 +87,7 @@ export async function listEpisodesForBook(bookId: string) {
 }
 
 export async function getEpisode(bookSlug: string, number: number) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
   const book = await getBookBySlug(bookSlug);
   if (!book) return null;
   const rows = await db
@@ -106,7 +106,7 @@ export async function getEpisode(bookSlug: string, number: number) {
 }
 
 export async function getReadingPosition(bookId: string) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
     const rows = await db
       .select()
       .from(readState)
@@ -117,7 +117,7 @@ export async function getReadingPosition(bookId: string) {
 }
 
 export async function listAllProgress() {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
   const rows = await db
     .select({
       episodeId: episodes.id,
@@ -143,7 +143,7 @@ export async function listAllProgress() {
 }
 
 export async function getContinueListening(limit = 6) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
   const rows = await db
     .select({
       episodeId: episodes.id,
@@ -170,7 +170,7 @@ export async function getContinueListening(limit = 6) {
 }
 
 export async function getAdjacentEpisodes(bookId: string, number: number) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
     const prev = await db
       .select({ number: episodes.number })
       .from(episodes)
@@ -191,7 +191,7 @@ export async function getAdjacentEpisodes(bookId: string, number: number) {
 
 /** Livro + contagens de cada modo (podcast / leitura) + posição de leitura. Alimenta a central. */
 export async function getBookOverview(slug: string) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
     const rows = await db.select().from(books).where(eq(books.slug, slug)).limit(1);
     const book = rows[0];
     if (!book) return null;
@@ -224,7 +224,7 @@ export async function getBookOverview(slug: string) {
 
 /** Estrutura de apresentação (slides) de um capítulo. */
 export async function getPresentation(slug: string, number: number) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
     const book = await getBookBySlug(slug);
     if (!book) return null;
     const rows = await db
@@ -257,7 +257,7 @@ export async function getPresentation(slug: string, number: number) {
 /** Índice dos capítulos de leitura (sem a coluna `text`). */
 export async function listReadingChapters(bookId: string) {
   return safeQuery(
-    async () =>
+    async (db) =>
       db
         .select({
           id: readingChapters.id,
@@ -275,7 +275,7 @@ export async function listReadingChapters(bookId: string) {
 
 /** Trechos/notas de um livro (ou de um capítulo). */
 export async function listHighlights(bookId: string, chapterNumber?: number) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
     const conds = [eq(bookHighlights.userId, USER_ID), eq(bookHighlights.bookId, bookId)];
     if (chapterNumber != null) conds.push(eq(bookHighlights.chapterNumber, chapterNumber));
     return db
@@ -288,7 +288,7 @@ export async function listHighlights(bookId: string, chapterNumber?: number) {
 
 /** Um capítulo de leitura + adjacentes + posição salva. */
 export async function getReadingChapter(slug: string, number: number) {
-  return safeQuery(async () => {
+  return safeQuery(async (db) => {
     const book = await getBookBySlug(slug);
     if (!book) return null;
     const rows = await db

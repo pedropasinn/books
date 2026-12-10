@@ -1,6 +1,6 @@
 "use server";
 
-import { db, progress } from "@/lib/db";
+import { getDb, progress } from "@/lib/db";
 import { and, eq } from "drizzle-orm";
 
 const USER_ID = process.env.NEXT_PUBLIC_USER_ID ?? "pedro";
@@ -10,7 +10,7 @@ export async function saveProgress(input: {
   positionSec: number;
   completed?: boolean;
 }) {
-  const existing = await db
+  const existing = await getDb()
     .select()
     .from(progress)
     .where(and(eq(progress.userId, USER_ID), eq(progress.episodeId, input.episodeId)))
@@ -18,7 +18,7 @@ export async function saveProgress(input: {
 
   const now = new Date();
   if (existing.length) {
-    await db
+    await getDb()
       .update(progress)
       .set({
         positionSec: Math.floor(input.positionSec),
@@ -29,7 +29,7 @@ export async function saveProgress(input: {
         and(eq(progress.userId, USER_ID), eq(progress.episodeId, input.episodeId))
       );
   } else {
-    await db.insert(progress).values({
+    await getDb().insert(progress).values({
       userId: USER_ID,
       episodeId: input.episodeId,
       positionSec: Math.floor(input.positionSec),

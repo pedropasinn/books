@@ -2,8 +2,10 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { createId } from "./id";
-import { db, books, episodes } from "../lib/db";
+import { getDb, books, episodes } from "../lib/db";
 import { eq, and } from "drizzle-orm";
+
+const db = getDb();
 
 const CONTENT_DIR = resolve(process.cwd(), process.env.CONTENT_DIR ?? "../content");
 
@@ -83,7 +85,7 @@ async function ingestBook(bookDir: string) {
   const alignDir = join(bookDir, "alignment");
   const audioManifestPath = join(bookDir, "audio_manifest.json");
 
-  let audioManifest = new Map<string, AudioManifestEntry>();
+  const audioManifest = new Map<string, AudioManifestEntry>();
   if (existsSync(audioManifestPath)) {
     try {
       const arr = JSON.parse(readFileSync(audioManifestPath, "utf8")) as AudioManifestEntry[];

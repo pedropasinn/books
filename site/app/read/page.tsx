@@ -1,5 +1,7 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,8 @@ export default function ReadPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Restaura o último texto/posição
-  useEffect(() => {
+  const hydrated = useHydrated();
+  if (hydrated && !loaded) {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -32,7 +35,7 @@ export default function ReadPage() {
       /* ignore */
     }
     setLoaded(true);
-  }, []);
+  }
 
   // Persiste o texto enquanto edita
   useEffect(() => {

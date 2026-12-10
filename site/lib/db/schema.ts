@@ -2,12 +2,35 @@ import { pgTable, text, integer, boolean, timestamp, primaryKey, uniqueIndex, js
 import { relations } from "drizzle-orm";
 
 /** Estrutura de apresentação (slides) de um capítulo, vinda do JSON-fonte Reale/HPE. */
+type SlideImage = { url_wikimedia?: string; alt?: string; credito?: string };
+export type Hero = {
+  titulo?: string;
+  subtitulo?: string;
+  imagem_hero_sugerida?: SlideImage;
+  epigrafe?: { texto?: string; autor?: string };
+};
+export type Section = {
+  titulo?: string;
+  subtitulo?: string;
+  slide_badge?: string;
+  lead?: string;
+  corpo?: string | string[];
+  imagens?: SlideImage[];
+  key_points?: (string | { icone?: string; texto?: string })[];
+};
+export type Diagram = { eyebrow?: string; titulo?: string; caption?: string };
+export type Question = {
+  pergunta: string;
+  correta_idx: number;
+  alternativas?: string[];
+  explicacao?: string;
+};
 export type Presentation = {
-  hero?: Record<string, unknown>;
-  secoes?: Record<string, unknown>[];
-  diagrama?: Record<string, unknown>;
-  quiz?: Record<string, unknown>;
-  pullquote?: unknown;
+  hero?: Hero | null;
+  secoes?: Section[];
+  diagrama?: Diagram | null;
+  quiz?: { questions?: Question[] } | null;
+  pullquote?: string | { texto?: string } | null;
 };
 
 export const books = pgTable("books", {
